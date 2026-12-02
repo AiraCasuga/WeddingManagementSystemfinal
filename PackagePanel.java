@@ -690,6 +690,7 @@ public class PackagePanel extends JPanel {
 
             // SAVE PACKAGE
             data.getPackages().add(newPackage);
+            data.addActivity("Package added: " + name);
 
             FileHandler.saveData(data);
 
@@ -1260,6 +1261,10 @@ public class PackagePanel extends JPanel {
 
             if (selectedPackage != null) {
 
+                data.addActivity(
+                    "Package removed: "
+                    + selectedPackage.getPackageName()
+                );
                 data.getPackages().remove(selectedPackage);
 
                 FileHandler.saveData(data);

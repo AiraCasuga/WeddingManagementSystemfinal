@@ -34,7 +34,6 @@ public class BookingManager {
         String groom = input.readNonEmpty("Groom's Name: ");
         String contact = input.readNonEmpty("Contact Number: ");
         String email = input.readNonEmpty("Email: ");
-        String location = input.readNonEmpty("Preferred Location (or Any): ");
 
         double budget = input.readDouble("Budget: ", 0.0);
         int guests = input.readInt("Number of Guests: ", 1);
@@ -44,13 +43,13 @@ public class BookingManager {
             groom,
             contact,
             email,
-            location,
+            RecommendationService.DEFAULT_LOCATION,
             budget,
             guests
         );
 
         ArrayList<WeddingPackage> recommendations =
-            getRecommendedPackages(budget, guests, location);
+            getRecommendedPackages(budget, guests);
 
         if (recommendations.isEmpty()) {
 
@@ -113,6 +112,10 @@ public class BookingManager {
 
         data.getCustomers().put(bookingId, customer);
         data.getBookings().put(bookingId, booking);
+        data.addActivity(
+            "Booking " + bookingId + " created for "
+            + customer.getBride() + " and " + customer.getGroom()
+        );
 
         FileHandler.saveData(data);
 
@@ -219,6 +222,7 @@ public class BookingManager {
         }
 
         booking.cancel();
+        data.addActivity("Booking " + bookingId + " cancelled");
 
         FileHandler.saveData(data);
 
@@ -261,6 +265,9 @@ public class BookingManager {
         }
 
         booking.reschedule(newDate);
+        data.addActivity(
+            "Booking " + bookingId + " rescheduled to " + newDate
+        );
 
         FileHandler.saveData(data);
 
@@ -316,8 +323,7 @@ public class BookingManager {
 
     public ArrayList<WeddingPackage> getRecommendedPackages(
             double budget,
-            int guests,
-            String location) {
+            int guests) {
 
         RecommendationService recommendationService =
             new RecommendationService();
@@ -326,7 +332,7 @@ public class BookingManager {
             data.getPackages(),
             budget,
             guests,
-            location
+            RecommendationService.DEFAULT_LOCATION
         );
     }
 
@@ -349,8 +355,7 @@ public class BookingManager {
         ArrayList<WeddingPackage> recommendations =
             getRecommendedPackages(
                 customer.getBudget(),
-                customer.getGuestCount(),
-                customer.getPreferredLocation()
+                customer.getGuestCount()
             );
 
         if (!recommendations.contains(selectedPackage)) {
@@ -372,8 +377,22 @@ public class BookingManager {
             date
         );
 
-        data.getCustomers().put(bookingId, customer);
+        Customer bookingCustomer = new Customer(
+            customer.getBride(),
+            customer.getGroom(),
+            customer.getContactNumber(),
+            customer.getEmail(),
+            RecommendationService.DEFAULT_LOCATION,
+            customer.getBudget(),
+            customer.getGuestCount()
+        );
+
+        data.getCustomers().put(bookingId, bookingCustomer);
         data.getBookings().put(bookingId, booking);
+        data.addActivity(
+            "Booking " + bookingId + " created for "
+            + customer.getBride() + " and " + customer.getGroom()
+        );
 
         FileHandler.saveData(data);
 

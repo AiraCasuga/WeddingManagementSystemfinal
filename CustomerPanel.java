@@ -1014,6 +1014,10 @@ public class CustomerPanel extends JPanel {
         );
 
         if (confirm == JOptionPane.YES_OPTION) {
+            data.addActivity(
+                "Customer record deleted for "
+                + customer.getBride() + " and " + customer.getGroom()
+            );
             data.getCustomers().remove(bookingId);
             data.getBookings().remove(bookingId);
             FileHandler.saveData(data);

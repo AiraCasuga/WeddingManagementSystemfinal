@@ -34,11 +34,13 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.border.EmptyBorder;
 
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -600,7 +602,6 @@ public class BookingPanel extends JPanel {
         JTextField groomField = createBookingField();
         JTextField contactField = createBookingField();
         JTextField emailField = createBookingField();
-        JTextField locationField = createBookingField();
         JTextField budgetField = createBookingField();
         JTextField guestsField = createBookingField();
         JTextField dateField = createBookingField();
@@ -627,8 +628,6 @@ public class BookingPanel extends JPanel {
             }
         );
 
-        locationField.setText("Any");
-
         // FORM PANEL
         JPanel formPanel = new JPanel(
             new GridBagLayout()
@@ -651,13 +650,13 @@ public class BookingPanel extends JPanel {
         addFormRow(formPanel, 1, "Groom's Full Name:", groomField);
         addFormRow(formPanel, 2, "Contact Number:", contactField);
         addFormRow(formPanel, 3, "Email Address:", emailField);
-        addFormRow(formPanel, 4, "Preferred Location:", locationField);
-        addFormRow(formPanel, 5, "Estimated Budget (PHP):", budgetField);
-        addFormRow(formPanel, 6, "Expected Guests:", guestsField);
-        addFormRow(formPanel, 7, "Wedding Date (YYYY-MM-DD):", dateField);
+        addFormRow(formPanel, 4, "Estimated Budget (PHP):", budgetField);
+        addFormRow(formPanel, 5, "Expected Guests:", guestsField);
+        addFormRow(formPanel, 6, "Wedding Date (YYYY-MM-DD):", dateField);
 
         JLabel noteLabel = new JLabel(
-            "Note: Enter Any if the customer has no preferred location."
+            "Wedding package location is fixed to "
+            + RecommendationService.DEFAULT_LOCATION + "."
         );
 
         noteLabel.setFont(UITheme.SMALL_FONT);
@@ -736,11 +735,9 @@ public class BookingPanel extends JPanel {
             String groom = groomField.getText().trim();
             String contact = contactField.getText().trim();
             String email = emailField.getText().trim();
-            String location = locationField.getText().trim();
 
             if (bride.isEmpty() || groom.isEmpty()
                     || contact.isEmpty() || email.isEmpty()
-                    || location.isEmpty()
                     || budgetField.getText().trim().isEmpty()
                     || guestsField.getText().trim().isEmpty()
                     || dateField.getText().trim().isEmpty()) {
@@ -843,16 +840,15 @@ public class BookingPanel extends JPanel {
             ArrayList<WeddingPackage> suggestions =
                 bookingManager.getRecommendedPackages(
                     budget,
-                    guests,
-                    location
+                    guests
                 );
 
             if (suggestions.isEmpty()) {
 
                 JOptionPane.showMessageDialog(
                     dialog,
-                    "No wedding packages match the customer's preferences.\n"
-                    + "Please review the budget, guest count, or location.",
+                    "No wedding packages are available in "
+                    + RecommendationService.DEFAULT_LOCATION + ".",
                     "No Matching Packages",
                     JOptionPane.INFORMATION_MESSAGE
                 );
@@ -867,7 +863,6 @@ public class BookingPanel extends JPanel {
                 groom,
                 contact,
                 email,
-                location,
                 budget,
                 guests,
                 date,
@@ -1237,7 +1232,6 @@ public class BookingPanel extends JPanel {
             String groom,
             String contact,
             String email,
-            String location,
             double budget,
             int guests,
             LocalDate date,
@@ -1261,93 +1255,225 @@ public class BookingPanel extends JPanel {
                 + " | PHP " + String.format("%,.2f", p.getPrice())
                 + " | " + budgetStatus
                 + " | " + p.getMinGuests()
-                + "-" + p.getMaxGuests() + " Guests"
-                + " | " + p.getLocation();
+                + "-" + p.getMaxGuests() + " guests";
         }
 
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog selectionDialog = new JDialog(
+            owner,
+            "Recommended Wedding Packages",
+            Dialog.ModalityType.APPLICATION_MODAL
+        );
+        selectionDialog.setLayout(new BorderLayout());
+        selectionDialog.getContentPane().setBackground(UITheme.BACKGROUND);
+
+        JPanel selectionHeader = new JPanel(new BorderLayout(0, 6));
+        selectionHeader.setBackground(UITheme.DEEP_PLUM);
+        selectionHeader.setBorder(
+            BorderFactory.createEmptyBorder(18, 22, 18, 22)
+        );
+        JLabel selectionTitle = new JLabel("Choose a wedding package");
+        selectionTitle.setFont(UITheme.HEADING_FONT);
+        selectionTitle.setForeground(UITheme.WHITE);
+        JLabel selectionSubtitle = new JLabel(
+            "Review the price and guest capacity before continuing.");
+        selectionSubtitle.setFont(UITheme.BODY_FONT);
+        selectionSubtitle.setForeground(UITheme.LIGHT_LAVENDER);
+        JPanel selectionHeaderText = new JPanel(new GridLayout(2, 1, 0, 5));
+        selectionHeaderText.setOpaque(false);
+        selectionHeaderText.add(selectionTitle);
+        selectionHeaderText.add(selectionSubtitle);
+        selectionHeader.add(selectionHeaderText, BorderLayout.CENTER);
+
+        JPanel selectionContent = new JPanel(new BorderLayout(0, 14));
+        selectionContent.setBackground(UITheme.BACKGROUND);
+        selectionContent.setBorder(
+            BorderFactory.createEmptyBorder(18, 22, 12, 22)
+        );
+
+        JPanel choicePanel = new JPanel(new BorderLayout(0, 7));
+        choicePanel.setOpaque(false);
+        JLabel choiceLabel = new JLabel("Available recommendations");
+        choiceLabel.setFont(UITheme.SUBHEADING_FONT);
+        choiceLabel.setForeground(UITheme.DEEP_PLUM);
         JComboBox<String> packageComboBox =
             new JComboBox<>(packageChoices);
+        packageComboBox.setFont(UITheme.BODY_FONT);
+        packageComboBox.setForeground(UITheme.DEEP_PLUM);
+        packageComboBox.setBackground(UITheme.WHITE);
+        packageComboBox.setMaximumRowCount(8);
+        packageComboBox.setPreferredSize(new Dimension(580, 38));
+        choicePanel.add(choiceLabel, BorderLayout.NORTH);
+        choicePanel.add(packageComboBox, BorderLayout.CENTER);
 
-        packageComboBox.setFont(
-            UITheme.BODY_FONT
+        JPanel packageDetailsPanel = new JPanel(new GridLayout(2, 2, 10, 8));
+        packageDetailsPanel.setBackground(UITheme.WHITE);
+        packageDetailsPanel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)
+            )
         );
-
-        packageComboBox.setForeground(
-            UITheme.DEEP_PLUM
-        );
-
-        int packageResult = JOptionPane.showConfirmDialog(
-            this,
-            packageComboBox,
-            "Select Recommended Wedding Package",
-            JOptionPane.OK_CANCEL_OPTION,
-            JOptionPane.PLAIN_MESSAGE
-        );
-
-        if (packageResult != JOptionPane.OK_OPTION) {
-            return;
+        JLabel priceValue = new JLabel();
+        JLabel budgetValue = new JLabel();
+        JLabel capacityValue = new JLabel();
+        JLabel locationValue = new JLabel();
+        JLabel[] detailValues = {
+            priceValue, budgetValue, capacityValue, locationValue
+        };
+        String[] detailTitles = {
+            "PACKAGE PRICE", "YOUR BUDGET", "GUEST CAPACITY", "LOCATION"
+        };
+        for (int i = 0; i < detailValues.length; i++) {
+            JPanel detail = new JPanel(new GridLayout(2, 1, 0, 4));
+            detail.setOpaque(false);
+            JLabel detailTitle = new JLabel(detailTitles[i]);
+            detailTitle.setFont(UITheme.SMALL_FONT);
+            detailTitle.setForeground(UITheme.TEXT_SECONDARY);
+            detailValues[i].setFont(UITheme.SUBHEADING_FONT);
+            detailValues[i].setForeground(UITheme.DEEP_PLUM);
+            detail.add(detailTitle);
+            detail.add(detailValues[i]);
+            packageDetailsPanel.add(detail);
         }
 
-        int selectedIndex =
-            packageComboBox.getSelectedIndex();
+        JLabel warningLabel = new JLabel();
+        warningLabel.setFont(UITheme.BODY_FONT);
+        warningLabel.setOpaque(true);
+        warningLabel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER),
+                new EmptyBorder(10, 12, 10, 12)
+            )
+        );
 
-        if (selectedIndex < 0) {
+        JPanel previewPanel = new JPanel(new BorderLayout(0, 10));
+        previewPanel.setOpaque(false);
+        previewPanel.add(packageDetailsPanel, BorderLayout.NORTH);
+        previewPanel.add(warningLabel, BorderLayout.CENTER);
+
+        Runnable updatePackagePreview = () -> {
+            int index = packageComboBox.getSelectedIndex();
+            if (index < 0 || index >= suggestions.size()) {
+                return;
+            }
+
+            WeddingPackage selected = suggestions.get(index);
+            boolean overBudget = selected.getPrice() > budget;
+            boolean capacityMismatch =
+                guests < selected.getMinGuests() ||
+                guests > selected.getMaxGuests();
+
+            priceValue.setText(
+                "PHP " + String.format("%,.2f", selected.getPrice()));
+            budgetValue.setText(
+                "PHP " + String.format("%,.2f", budget));
+            capacityValue.setText(
+                selected.getMinGuests() + " - "
+                + selected.getMaxGuests() + " guests");
+            locationValue.setText(selected.getLocation());
+
+            if (overBudget || capacityMismatch) {
+                StringBuilder warning = new StringBuilder(
+                    "<html><div style='width:520px;'><b>PACKAGE MISMATCH</b><br>");
+                if (overBudget) {
+                    warning.append("<b>BUDGET EXCEEDED:</b> Package costs PHP ")
+                        .append(String.format(
+                            "%,.2f", selected.getPrice() - budget))
+                        .append(" more than the customer's budget.<br>");
+                }
+                if (guests > selected.getMaxGuests()) {
+                    warning.append("<b>MAX PAX SHORTFALL:</b> Requested ")
+                        .append(guests)
+                        .append(" pax, but this package allows ")
+                        .append(selected.getMaxGuests())
+                        .append(" pax; it is short by ")
+                        .append(guests - selected.getMaxGuests())
+                        .append(" pax.<br>");
+                } else if (guests < selected.getMinGuests()) {
+                    warning.append("<b>GUEST MINIMUM MISMATCH:</b> Requested ")
+                        .append(guests)
+                        .append(" pax, but this package starts at ")
+                        .append(selected.getMinGuests())
+                        .append(" pax (")
+                        .append(selected.getMinGuests() - guests)
+                        .append(" pax below the minimum).<br>");
+                }
+                warning.append(
+                    "Confirm the customer accepts these differences.</div></html>");
+                warningLabel.setText(warning.toString());
+                warningLabel.setForeground(UITheme.DANGER);
+                warningLabel.setBackground(new Color(255, 239, 241));
+                warningLabel.setBorder(
+                    BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(UITheme.DANGER),
+                        new EmptyBorder(10, 12, 10, 12)
+                    )
+                );
+            } else {
+                warningLabel.setText(
+                    "<html>This package matches the budget and guest count.</html>");
+                warningLabel.setForeground(UITheme.SUCCESS);
+                warningLabel.setBackground(new Color(239, 247, 241));
+                warningLabel.setBorder(
+                    BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(UITheme.SUCCESS),
+                        new EmptyBorder(10, 12, 10, 12)
+                    )
+                );
+            }
+        };
+        packageComboBox.addActionListener(
+            event -> updatePackagePreview.run());
+        updatePackagePreview.run();
+
+        selectionContent.add(choicePanel, BorderLayout.NORTH);
+        selectionContent.add(previewPanel, BorderLayout.CENTER);
+
+        JPanel selectionButtons = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 10, 12)
+        );
+        selectionButtons.setBackground(UITheme.BACKGROUND);
+        selectionButtons.setBorder(
+            BorderFactory.createEmptyBorder(0, 18, 8, 18)
+        );
+        JButton cancelSelection = UITheme.secondaryButton("Cancel");
+        JButton continueSelection = UITheme.primaryButton("Continue");
+        selectionButtons.add(cancelSelection);
+        selectionButtons.add(continueSelection);
+
+        final WeddingPackage[] chosenPackage = new WeddingPackage[1];
+        cancelSelection.addActionListener(
+            event -> selectionDialog.dispose());
+        continueSelection.addActionListener(event -> {
+            int index = packageComboBox.getSelectedIndex();
+            if (index >= 0 && index < suggestions.size()) {
+                chosenPackage[0] = suggestions.get(index);
+                selectionDialog.dispose();
+            }
+        });
+
+        selectionDialog.add(selectionHeader, BorderLayout.NORTH);
+        selectionDialog.add(selectionContent, BorderLayout.CENTER);
+        selectionDialog.add(selectionButtons, BorderLayout.SOUTH);
+        selectionDialog.setSize(700, 420);
+        selectionDialog.setMinimumSize(new Dimension(640, 390));
+        selectionDialog.setResizable(true);
+        selectionDialog.setLocationRelativeTo(this);
+        selectionDialog.setVisible(true);
+
+        WeddingPackage selectedPackage = chosenPackage[0];
+        if (selectedPackage == null) {
             return;
         }
-
-        WeddingPackage selectedPackage =
-            suggestions.get(selectedIndex);
 
         String budgetStatus = getBudgetStatus(
             selectedPackage.getPrice(),
             budget
         );
 
-        StringBuilder packageDetails =
-            new StringBuilder();
-
-        packageDetails.append("Package: ")
-            .append(selectedPackage.getPackageName())
-            .append("\nPackage ID: ")
-            .append(selectedPackage.getPackageId())
-            .append("\nPrice: PHP ")
-            .append(String.format(
-                "%,.2f",
-                selectedPackage.getPrice()
-            ))
-            .append("\nBudget Category: ")
-            .append(budgetStatus)
-            .append("\nGuest Capacity: ")
-            .append(selectedPackage.getMinGuests())
-            .append(" - ")
-            .append(selectedPackage.getMaxGuests())
-            .append(" Guests")
-            .append("\nLocation: ")
-            .append(selectedPackage.getLocation())
-            .append("\n\nInclusions:\n");
-
-        for (String inclusion :
-                selectedPackage.getInclusions()) {
-
-            packageDetails.append("- ")
-                .append(inclusion)
-                .append("\n");
-        }
-
-        packageDetails.append(
-            "\nWedding Date: "
-        ).append(date);
-
-        int confirmPackage = JOptionPane.showConfirmDialog(
-            this,
-            packageDetails.toString()
-                + "\n\nConfirm this booking?",
-            "Confirm Booking",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.INFORMATION_MESSAGE
-        );
-
-        if (confirmPackage != JOptionPane.YES_OPTION) {
+        if (!showBookingConfirmation(
+                selectedPackage, budget, guests, date, budgetStatus)) {
             return;
         }
 
@@ -1356,7 +1482,7 @@ public class BookingPanel extends JPanel {
             groom,
             contact,
             email,
-            location,
+            RecommendationService.DEFAULT_LOCATION,
             budget,
             guests
         );
@@ -1391,6 +1517,190 @@ public class BookingPanel extends JPanel {
             "Booking Successful",
             JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    private boolean showBookingConfirmation(
+            WeddingPackage weddingPackage,
+            double budget,
+            int guests,
+            LocalDate date,
+            String budgetStatus) {
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog dialog = new JDialog(
+            owner,
+            "Confirm Wedding Booking",
+            Dialog.ModalityType.APPLICATION_MODAL
+        );
+        dialog.setLayout(new BorderLayout());
+        dialog.getContentPane().setBackground(UITheme.BACKGROUND);
+
+        JPanel header = new JPanel(new BorderLayout(0, 5));
+        header.setBackground(UITheme.DEEP_PLUM);
+        header.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        JLabel title = new JLabel("Review booking details");
+        title.setFont(UITheme.HEADING_FONT);
+        title.setForeground(UITheme.WHITE);
+        JLabel subtitle = new JLabel(
+            "Check the package details and any warnings before confirming.");
+        subtitle.setFont(UITheme.BODY_FONT);
+        subtitle.setForeground(UITheme.LIGHT_LAVENDER);
+        JPanel headerText = new JPanel(new GridLayout(2, 1, 0, 5));
+        headerText.setOpaque(false);
+        headerText.add(title);
+        headerText.add(subtitle);
+        header.add(headerText, BorderLayout.CENTER);
+
+        JPanel content = new JPanel();
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setBackground(UITheme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(18, 22, 14, 22));
+
+        JLabel packageTitle = new JLabel(weddingPackage.getPackageName());
+        packageTitle.setFont(UITheme.HEADING_FONT);
+        packageTitle.setForeground(UITheme.DEEP_PLUM);
+        packageTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(packageTitle);
+
+        JLabel packageId = new JLabel(
+            "Package ID: " + weddingPackage.getPackageId());
+        packageId.setFont(UITheme.BODY_FONT);
+        packageId.setForeground(UITheme.TEXT_SECONDARY);
+        packageId.setBorder(BorderFactory.createEmptyBorder(3, 0, 12, 0));
+        packageId.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(packageId);
+
+        JPanel details = new JPanel(new GridLayout(2, 2, 10, 10));
+        details.setBackground(UITheme.BACKGROUND);
+        details.setAlignmentX(Component.LEFT_ALIGNMENT);
+        details.add(createConfirmationDetail(
+            "PACKAGE PRICE",
+            "PHP " + String.format("%,.2f", weddingPackage.getPrice())));
+        details.add(createConfirmationDetail(
+            "CUSTOMER BUDGET",
+            "PHP " + String.format("%,.2f", budget)));
+        details.add(createConfirmationDetail(
+            "GUEST CAPACITY",
+            weddingPackage.getMinGuests() + " - "
+            + weddingPackage.getMaxGuests() + " guests"));
+        details.add(createConfirmationDetail(
+            "WEDDING DATE",
+            date.toString()));
+        content.add(details);
+
+        boolean overBudget = weddingPackage.getPrice() > budget;
+        boolean capacityMismatch =
+            guests < weddingPackage.getMinGuests() ||
+            guests > weddingPackage.getMaxGuests();
+
+        if (overBudget || capacityMismatch) {
+            JPanel warningPanel = new JPanel(new BorderLayout(0, 6));
+            warningPanel.setBackground(new Color(255, 239, 241));
+            warningPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.DANGER),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+            warningPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JLabel warningTitle = new JLabel("PLEASE REVIEW");
+            warningTitle.setFont(UITheme.SUBHEADING_FONT);
+            warningTitle.setForeground(UITheme.DANGER);
+            warningPanel.add(warningTitle, BorderLayout.NORTH);
+
+            StringBuilder warningText = new StringBuilder("<html>");
+            if (overBudget) {
+                warningText.append("<b>Budget exceeded:</b> PHP ")
+                    .append(String.format(
+                        "%,.2f", weddingPackage.getPrice() - budget))
+                    .append(" over the customer's budget.<br>");
+            }
+            if (guests > weddingPackage.getMaxGuests()) {
+                warningText.append("<b>Maximum capacity shortfall:</b> ")
+                    .append(guests).append(" requested, ")
+                    .append(weddingPackage.getMaxGuests())
+                    .append(" supported (")
+                    .append(guests - weddingPackage.getMaxGuests())
+                    .append(" guests over capacity).");
+            } else if (guests < weddingPackage.getMinGuests()) {
+                warningText.append("<b>Below package minimum:</b> ")
+                    .append(guests).append(" requested, package minimum is ")
+                    .append(weddingPackage.getMinGuests()).append(".");
+            }
+            JLabel warning = new JLabel(warningText.append("</html>").toString());
+            warning.setFont(UITheme.BODY_FONT);
+            warning.setForeground(UITheme.DANGER);
+            warningPanel.add(warning, BorderLayout.CENTER);
+            content.add(javax.swing.Box.createVerticalStrut(12));
+            content.add(warningPanel);
+        }
+
+        JLabel inclusionsTitle = new JLabel("Package inclusions");
+        inclusionsTitle.setFont(UITheme.SUBHEADING_FONT);
+        inclusionsTitle.setForeground(UITheme.DEEP_PLUM);
+        inclusionsTitle.setBorder(BorderFactory.createEmptyBorder(14, 0, 5, 0));
+        inclusionsTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(inclusionsTitle);
+
+        JTextArea inclusions = new JTextArea();
+        inclusions.setText(String.join(
+            "\n", weddingPackage.getInclusions().stream()
+                .map(item -> "- " + item)
+                .toArray(String[]::new)));
+        inclusions.setFont(UITheme.BODY_FONT);
+        inclusions.setForeground(UITheme.TEXT_PRIMARY);
+        inclusions.setBackground(UITheme.WHITE);
+        inclusions.setEditable(false);
+        inclusions.setLineWrap(true);
+        inclusions.setWrapStyleWord(true);
+        inclusions.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        inclusions.setRows(Math.min(
+            5, Math.max(2, weddingPackage.getInclusions().size())));
+        inclusions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(inclusions);
+
+        JScrollPane contentScroll = new JScrollPane(content);
+        contentScroll.setBorder(null);
+        contentScroll.getViewport().setBackground(UITheme.BACKGROUND);
+        contentScroll.getVerticalScrollBar().setUnitIncrement(14);
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        buttons.setBackground(UITheme.BACKGROUND);
+        buttons.setBorder(BorderFactory.createEmptyBorder(0, 18, 6, 18));
+        JButton cancel = UITheme.secondaryButton("Cancel");
+        JButton confirm = UITheme.primaryButton("Confirm booking");
+        buttons.add(cancel);
+        buttons.add(confirm);
+
+        final boolean[] confirmed = { false };
+        cancel.addActionListener(event -> dialog.dispose());
+        confirm.addActionListener(event -> {
+            confirmed[0] = true;
+            dialog.dispose();
+        });
+
+        dialog.add(header, BorderLayout.NORTH);
+        dialog.add(contentScroll, BorderLayout.CENTER);
+        dialog.add(buttons, BorderLayout.SOUTH);
+        dialog.setSize(680, 560);
+        dialog.setMinimumSize(new Dimension(600, 460));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+        return confirmed[0];
+    }
+
+    private JPanel createConfirmationDetail(String label, String value) {
+        JPanel card = new JPanel(new GridLayout(2, 1, 0, 5));
+        card.setBackground(UITheme.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.BORDER),
+            BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+
+        JLabel title = new JLabel(label);
+        title.setFont(UITheme.SMALL_FONT);
+        title.setForeground(UITheme.TEXT_SECONDARY);
+        JLabel detail = new JLabel(value);
+        detail.setFont(UITheme.SUBHEADING_FONT);
+        detail.setForeground(UITheme.DEEP_PLUM);
+        card.add(title);
+        card.add(detail);
+        return card;
     }
 
     // ==========================================
@@ -1919,6 +2229,9 @@ public class BookingPanel extends JPanel {
         if (confirm == JOptionPane.YES_OPTION) {
 
             booking.cancel();
+            data.addActivity(
+                "Booking " + booking.getBookingId() + " cancelled"
+            );
 
             FileHandler.saveData(data);
 
@@ -2014,6 +2327,10 @@ public class BookingPanel extends JPanel {
             if (confirm == JOptionPane.YES_OPTION) {
 
                 booking.reschedule(newDate);
+                data.addActivity(
+                    "Booking " + booking.getBookingId()
+                    + " rescheduled to " + newDate
+                );
 
                 FileHandler.saveData(data);
 
@@ -2065,6 +2382,9 @@ public class BookingPanel extends JPanel {
 
         if (confirm == JOptionPane.YES_OPTION) {
 
+            data.addActivity(
+                "Booking " + bookingId + " deleted"
+            );
             data.getBookings().remove(bookingId);
 
             data.getCustomers().remove(bookingId);
