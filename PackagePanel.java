@@ -97,9 +97,7 @@ public class PackagePanel extends JPanel {
             )
         );
 
-        addButton.setPreferredSize(
-            new Dimension(155, 45)
-        );
+        UITheme.setActionButtonSize(addButton);
 
         addButton.addActionListener(e -> addPackage());
 

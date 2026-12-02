@@ -127,9 +127,7 @@ public class CustomerPanel extends JPanel {
             )
         );
 
-        searchButton.setPreferredSize(
-            new Dimension(115, 43)
-        );
+        UITheme.setActionButtonSize(searchButton);
 
         searchButton.addActionListener(
             e -> searchCustomers()

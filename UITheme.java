@@ -1,6 +1,7 @@
 
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -84,6 +85,7 @@ public class UITheme {
     public static JButton primaryButton(String text) {
 
         JButton button = new JButton(text);
+        setActionButtonSize(button);
         button.setFont(SUBHEADING_FONT);
         button.setForeground(LIGHT_LAVENDER);
         button.setBackground(DEEP_PLUM);
@@ -118,6 +120,7 @@ public class UITheme {
 
         JButton button = new JButton(text);
 
+        setActionButtonSize(button);
         button.setFont(SUBHEADING_FONT);
         button.setForeground(DEEP_PLUM);
         button.setBackground(LIGHT_LAVENDER);
@@ -140,6 +143,13 @@ public class UITheme {
         });
 
         return button;
+    }
+
+    public static void setActionButtonSize(JButton button) {
+        Dimension size = new Dimension(160, 44);
+        button.setMinimumSize(size);
+        button.setPreferredSize(size);
+        button.setMaximumSize(size);
     }
 
     // ==============================

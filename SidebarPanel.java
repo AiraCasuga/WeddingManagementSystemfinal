@@ -10,6 +10,8 @@ import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -52,9 +54,9 @@ public class SidebarPanel extends JPanel {
         logoPanel.add(logo);
         logoPanel.add(subtitle);
         
-        JPanel navigationPanel = new JPanel(
-                new GridLayout(0, 1, 0, 10)
-        );
+        JPanel navigationPanel = new JPanel();
+        navigationPanel.setLayout(
+                new BoxLayout(navigationPanel, BoxLayout.Y_AXIS));
         navigationPanel.setBackground(UITheme.DEEP_PLUM);
         navigationPanel.setBorder(
                 BorderFactory.createEmptyBorder(18, 14, 18, 14)
@@ -93,7 +95,7 @@ public class SidebarPanel extends JPanel {
         button.setFont(UITheme.SUBHEADING_FONT);
         button.setForeground(UITheme.LIGHT_LAVENDER);
         button.setBackground(UITheme.DEEP_PLUM);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setHorizontalAlignment(SwingConstants.CENTER);
         button.setFocusPainted(false);
         button.setBorderPainted(true);
         button.setOpaque(true);
@@ -109,6 +111,10 @@ public class SidebarPanel extends JPanel {
                                 13, 17, 13, 10)
                 )
         );
+        Dimension buttonSize = new Dimension(207, 82);
+        button.setMinimumSize(buttonSize);
+        button.setPreferredSize(buttonSize);
+        button.setMaximumSize(buttonSize);
         button.addActionListener(e -> {
             setActiveButton(button);
             pageListener.accept(pageName);
@@ -132,6 +138,9 @@ public class SidebarPanel extends JPanel {
                 }
             }
         });
+        if (panel.getComponentCount() > 0) {
+            panel.add(Box.createVerticalStrut(10));
+        }
         panel.add(button);
 
         if (pageName.equals("Dashboard")) {

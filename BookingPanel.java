@@ -114,10 +114,6 @@ public class BookingPanel extends JPanel {
             UITheme.CHAMPAGNE
         );
 
-        addButton.setPreferredSize(
-            new Dimension(175, 48)
-        );
-
         addButton.addActionListener(
             e -> addBooking()
         );
@@ -178,10 +174,6 @@ public class BookingPanel extends JPanel {
             UITheme.DEEP_PLUM,
             UITheme.WHITE,
             UITheme.CHAMPAGNE
-        );
-
-        searchButton.setPreferredSize(
-            new Dimension(115, 43)
         );
 
         searchButton.addActionListener(
@@ -496,6 +488,7 @@ public class BookingPanel extends JPanel {
         JButton button = new JButton(text);
 
         button.setUI(new BasicButtonUI());
+        UITheme.setActionButtonSize(button);
 
         button.setFont(UITheme.SUBHEADING_FONT);
         button.setForeground(foreground);
@@ -1759,10 +1752,6 @@ public class BookingPanel extends JPanel {
             UITheme.DEEP_PLUM,
             Color.WHITE,
             UITheme.CHAMPAGNE
-        );
-
-        closeButton.setPreferredSize(
-            new Dimension(110, 42)
         );
 
         closeButton.addActionListener(
