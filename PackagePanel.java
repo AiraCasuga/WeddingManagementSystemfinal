@@ -338,49 +338,25 @@ public class PackagePanel extends JPanel {
         minGuestsCombo.setSelectedItem("1");
         maxGuestsCombo.setSelectedItem("50");
 
-        // LOCATION OPTIONS
-        String[] locations = {
-            "Select Location",
-            "Maa",
-            "Matina",
-            "Acacia",
-            "Magsaysay",
-            "Buhangin",
-            "Bajada",
-            "Lanang",
-            "Toril",
-            "Mintal",
-            "Catalunan Grande",
-            "Catalunan Pequeno",
-            "Ecoland",
-            "Poblacion",
-            "Agdao",
-            "Sasa",
-            "Panacan",
-            "Tugbok",
-            "Calinan",
-            "Talomo",
-            "Bangkal",
-            "Juna Subdivision",
-            "Obrero",
-            "Roxas Avenue"
-        };
-
-        JComboBox<String> locationCombo =
-            new JComboBox<>(locations);
+        JLabel locationLabel = new JLabel(
+            RecommendationService.DEFAULT_LOCATION);
+        locationLabel.setFont(UITheme.BODY_FONT);
+        locationLabel.setForeground(UITheme.TEXT_PRIMARY);
+        locationLabel.setOpaque(true);
+        locationLabel.setBackground(UITheme.WHITE);
+        locationLabel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 2, true),
+            BorderFactory.createEmptyBorder(9, 12, 9, 12)));
 
         // STYLE DROPDOWNS
         minGuestsCombo.setFont(UITheme.BODY_FONT);
         maxGuestsCombo.setFont(UITheme.BODY_FONT);
-        locationCombo.setFont(UITheme.BODY_FONT);
 
         minGuestsCombo.setBackground(UITheme.WHITE);
         maxGuestsCombo.setBackground(UITheme.WHITE);
-        locationCombo.setBackground(UITheme.WHITE);
 
         minGuestsCombo.setForeground(UITheme.TEXT_PRIMARY);
         maxGuestsCombo.setForeground(UITheme.TEXT_PRIMARY);
-        locationCombo.setForeground(UITheme.TEXT_PRIMARY);
 
         // MAIN FORM
         JPanel formPanel = new JPanel();
@@ -434,7 +410,7 @@ public class PackagePanel extends JPanel {
 
         // LOCATION
         formPanel.add(
-            createFormRow("Location:", locationCombo)
+            createFormRow("Location:", locationLabel)
         );
 
         formPanel.add(Box.createVerticalStrut(18));
@@ -580,8 +556,7 @@ public class PackagePanel extends JPanel {
             String description =
                 descriptionField.getText().trim();
 
-            String location =
-                locationCombo.getSelectedItem().toString();
+            String location = RecommendationService.DEFAULT_LOCATION;
 
             String priceText =
                 priceField.getText().trim();
@@ -595,8 +570,7 @@ public class PackagePanel extends JPanel {
             // VALIDATE REQUIRED FIELDS
             if (name.isEmpty()
                     || description.isEmpty()
-                    || priceText.isEmpty()
-                    || locationCombo.getSelectedIndex() == 0) {
+                    || priceText.isEmpty()) {
 
                 JOptionPane.showMessageDialog(
                     this,

@@ -47,7 +47,9 @@ import javax.swing.event.DocumentListener;
 
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicButtonUI;
+import javax.swing.DefaultListCellRenderer;
 
 public class BookingPanel extends JPanel {
 
@@ -724,6 +726,14 @@ public class BookingPanel extends JPanel {
         JButton findButton = UITheme.primaryButton(
             "Find Packages"
         );
+        findButton.setUI(new BasicButtonUI());
+        findButton.setForeground(UITheme.WHITE);
+        findButton.setBackground(UITheme.DEEP_PLUM);
+        findButton.setOpaque(true);
+        findButton.setContentAreaFilled(true);
+        findButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 2, true),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)));
 
         cancelDialogButton.addActionListener(
             e -> dialog.dispose()
@@ -952,6 +962,7 @@ public class BookingPanel extends JPanel {
         JComboBox<String> monthComboBox =
             new JComboBox<>(months);
 
+        styleCalendarCombo(monthComboBox, new Dimension(150, 38));
         monthComboBox.setSelectedIndex(
             selectedDate[0].getMonthValue() - 1
         );
@@ -965,6 +976,7 @@ public class BookingPanel extends JPanel {
         JComboBox<Integer> yearComboBox =
             new JComboBox<>(years);
 
+        styleCalendarCombo(yearComboBox, new Dimension(105, 38));
         yearComboBox.setSelectedItem(
             selectedDate[0].getYear()
         );
@@ -1031,10 +1043,12 @@ public class BookingPanel extends JPanel {
                     day++) {
 
                 final LocalDate date = yearMonth.atDay(day);
+                boolean booked = !bookingManager.isDateAvailable(date, null);
 
                 JButton dayButton = new JButton(
                     String.valueOf(day)
                 );
+                dayButton.setUI(new BasicButtonUI());
 
                 dayButton.setFont(UITheme.BODY_FONT);
 
@@ -1043,8 +1057,10 @@ public class BookingPanel extends JPanel {
                 );
 
                 dayButton.setBackground(
-                    UITheme.LIGHT_LAVENDER
+                    booked ? UITheme.CHAMPAGNE : UITheme.LIGHT_LAVENDER
                 );
+                dayButton.setOpaque(true);
+                dayButton.setContentAreaFilled(true);
 
                 dayButton.setFocusPainted(false);
 
@@ -1054,26 +1070,33 @@ public class BookingPanel extends JPanel {
                     )
                 );
 
-                if (date.isBefore(today)) {
+                if (booked) {
                     dayButton.setEnabled(false);
+                    dayButton.setForeground(UITheme.DEEP_PLUM);
+                    dayButton.setToolTipText("Already booked - unavailable");
+                } else if (date.isBefore(today)) {
+                    dayButton.setEnabled(false);
+                    dayButton.setToolTipText("Past dates are unavailable");
                 }
 
-                if (date.equals(selectedDate[0])) {
+                if (!booked && date.equals(selectedDate[0])) {
                     dayButton.setBackground(
                         UITheme.CHAMPAGNE
                     );
                 }
 
-                dayButton.addActionListener(e -> {
+                if (!booked && !date.isBefore(today)) {
+                    dayButton.addActionListener(e -> {
 
-                    selectedDate[0] = date;
+                        selectedDate[0] = date;
 
-                    dateField.setText(
-                        date.toString()
-                    );
+                        dateField.setText(
+                            date.toString()
+                        );
 
-                    calendarDialog.dispose();
-                });
+                        calendarDialog.dispose();
+                    });
+                }
 
                 calendarPanel.add(dayButton);
             }
@@ -1100,15 +1123,34 @@ public class BookingPanel extends JPanel {
             e -> calendarDialog.dispose()
         );
 
-        JPanel bottomPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT)
-        );
+        JPanel bottomPanel = new JPanel(new BorderLayout());
 
         bottomPanel.setBackground(
             UITheme.BACKGROUND
         );
+        bottomPanel.setBorder(
+            BorderFactory.createEmptyBorder(5, 12, 5, 12)
+        );
 
-        bottomPanel.add(cancelButton);
+        JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        legend.setOpaque(false);
+        JPanel bookedSwatch = new JPanel();
+        bookedSwatch.setBackground(UITheme.CHAMPAGNE);
+        bookedSwatch.setPreferredSize(new Dimension(16, 16));
+        bookedSwatch.setBorder(
+            BorderFactory.createLineBorder(UITheme.MUTED_PURPLE));
+        JLabel bookedLabel = new JLabel("Booked - unavailable");
+        bookedLabel.setFont(UITheme.SMALL_FONT);
+        bookedLabel.setForeground(UITheme.TEXT_SECONDARY);
+        legend.add(bookedSwatch);
+        legend.add(bookedLabel);
+        bottomPanel.add(legend, BorderLayout.WEST);
+        JPanel cancelPanel = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 0, 3)
+        );
+        cancelPanel.setOpaque(false);
+        cancelPanel.add(cancelButton);
+        bottomPanel.add(cancelPanel, BorderLayout.EAST);
 
         calendarDialog.add(
             selectionPanel,
@@ -1129,6 +1171,42 @@ public class BookingPanel extends JPanel {
         calendarDialog.setResizable(false);
         calendarDialog.setLocationRelativeTo(this);
         calendarDialog.setVisible(true);
+    }
+
+    private void styleCalendarCombo(
+            JComboBox<?> comboBox,
+            Dimension preferredSize) {
+        comboBox.setUI(new BasicComboBoxUI());
+        comboBox.setFont(UITheme.SUBHEADING_FONT);
+        comboBox.setForeground(UITheme.DEEP_PLUM);
+        comboBox.setBackground(UITheme.WHITE);
+        comboBox.setOpaque(true);
+        comboBox.setFocusable(false);
+        comboBox.setPreferredSize(preferredSize);
+        comboBox.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 1),
+            BorderFactory.createEmptyBorder(3, 8, 3, 6)));
+        comboBox.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(
+                    javax.swing.JList<?> list,
+                    Object value,
+                    int index,
+                    boolean isSelected,
+                    boolean cellHasFocus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                    list, value, index, isSelected, cellHasFocus);
+                label.setFont(UITheme.SUBHEADING_FONT);
+                label.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+                label.setForeground(
+                    isSelected ? UITheme.WHITE : UITheme.DEEP_PLUM);
+                label.setBackground(
+                    isSelected ? UITheme.DEEP_PLUM : UITheme.WHITE);
+                return label;
+            }
+        });
     }
 
     // ==========================================

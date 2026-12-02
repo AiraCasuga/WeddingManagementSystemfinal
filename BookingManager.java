@@ -283,6 +283,16 @@ public class BookingManager {
             return false;
         }
 
+        return isDateAvailable(date, ignoredBookingId);
+    }
+
+    public boolean isDateAvailable(
+            LocalDate date,
+            String ignoredBookingId) {
+        if (date == null) {
+            return false;
+        }
+
         for (Booking existing : data.getBookings().values()) {
 
             if (existing.getStatus().equalsIgnoreCase("CANCELLED")) {
@@ -295,8 +305,7 @@ public class BookingManager {
                 continue;
             }
 
-            if (existing.getPackageId().equals(packageId) &&
-                existing.getWeddingDate().equals(date)) {
+            if (existing.getWeddingDate().equals(date)) {
 
                 return false;
             }

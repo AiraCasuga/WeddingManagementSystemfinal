@@ -1,6 +1,7 @@
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -40,6 +41,7 @@ public class DashboardFrame extends JFrame {
     private JPanel upcomingList;
     private JPanel activityList;
     private JPanel packageList;
+    private JPanel availableDatesList;
 
     private static final DateTimeFormatter DATE_FORMAT =
         DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.ENGLISH);
@@ -160,9 +162,16 @@ public class DashboardFrame extends JFrame {
         packageList = new JPanel();
         packageList.setLayout(new BoxLayout(packageList, BoxLayout.Y_AXIS));
         packageList.setOpaque(false);
+        availableDatesList = new JPanel();
+        availableDatesList.setLayout(
+            new BoxLayout(availableDatesList, BoxLayout.Y_AXIS));
+        availableDatesList.setOpaque(false);
         sections.add(createSectionPanel(
             "Wedding Packages", "Pricing and guest capacity at a glance",
             packageList, "View packages", "Packages"));
+        sections.add(createSectionPanel(
+            "Available Dates", "The next open dates in the coming 30 days",
+            availableDatesList, "Manage bookings", "Bookings"));
         sections.add(createSectionPanel(
             "Upcoming Weddings", "Confirmed events that still need your attention",
             upcomingList, "View bookings", "Bookings"));
@@ -351,8 +360,68 @@ public class DashboardFrame extends JFrame {
         packageInsightLabel.setText(averagePriceText);
 
         refreshPackageList();
+        refreshAvailableDates();
         refreshUpcomingList(upcoming);
         refreshActivityList();
+    }
+
+    private void refreshAvailableDates() {
+        availableDatesList.removeAll();
+        List<LocalDate> openDates = new ArrayList<LocalDate>();
+        LocalDate date = LocalDate.now();
+
+        for (int day = 0; day < 30 && openDates.size() < 5; day++) {
+            LocalDate candidate = date.plusDays(day);
+            if (isDateAvailable(candidate)) {
+                openDates.add(candidate);
+            }
+        }
+
+        for (int i = 0; i < openDates.size(); i++) {
+            availableDatesList.add(createAvailableDateRow(openDates.get(i)));
+            if (i < openDates.size() - 1) {
+                availableDatesList.add(createDivider());
+            }
+        }
+
+        if (openDates.isEmpty()) {
+            availableDatesList.add(createEmptyState(
+                "No open dates in the next 30 days."));
+        }
+        availableDatesList.revalidate();
+        availableDatesList.repaint();
+    }
+
+    private boolean isDateAvailable(LocalDate date) {
+        for (Booking booking : data.getBookings().values()) {
+            if (!"CANCELLED".equalsIgnoreCase(booking.getStatus()) &&
+                booking.getWeddingDate().equals(date)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private JPanel createAvailableDateRow(LocalDate date) {
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        row.setBorder(BorderFactory.createEmptyBorder(9, 2, 9, 2));
+
+        JLabel dateLabel = new JLabel(date.format(DATE_FORMAT));
+        dateLabel.setFont(UITheme.SUBHEADING_FONT);
+        dateLabel.setForeground(UITheme.TEXT_PRIMARY);
+        row.add(dateLabel, BorderLayout.CENTER);
+
+        JLabel status = new JLabel("AVAILABLE", SwingConstants.CENTER);
+        status.setFont(UITheme.SMALL_FONT);
+        status.setForeground(UITheme.SUCCESS);
+        status.setOpaque(true);
+        status.setBackground(new Color(239, 247, 241));
+        status.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.SUCCESS),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+        row.add(status, BorderLayout.EAST);
+        return row;
     }
 
     private void refreshPackageList() {
