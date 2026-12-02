@@ -60,10 +60,6 @@ public class BookingPanel extends JPanel {
     private DefaultTableModel tableModel;
     private JTextField searchField;
 
-    private JButton rescheduleButton;
-    private JButton cancelButton;
-    private JButton deleteButton;
-
     public BookingPanel(DataStore data) {
 
         this.data = data;
@@ -131,11 +127,6 @@ public class BookingPanel extends JPanel {
         headingPanel.add(
             headingText,
             BorderLayout.WEST
-        );
-
-        headingPanel.add(
-            addButton,
-            BorderLayout.EAST
         );
 
         // ==========================================
@@ -380,64 +371,6 @@ public class BookingPanel extends JPanel {
         );
 
         // ==========================================
-        // BOOKING ACTION BUTTONS
-        // ==========================================
-
-        JPanel buttonPanel = new JPanel(
-            new FlowLayout(
-                FlowLayout.RIGHT,
-                10,
-                5
-            )
-        );
-
-        buttonPanel.setOpaque(false);
-
-        rescheduleButton = UITheme.secondaryButton(
-            "Reschedule"
-        );
-
-        cancelButton = UITheme.secondaryButton(
-            "Cancel Booking"
-        );
-
-        deleteButton = UITheme.secondaryButton(
-            "Delete Booking"
-        );
-
-        rescheduleButton.addActionListener(
-            e -> rescheduleBooking()
-        );
-
-        cancelButton.addActionListener(
-            e -> cancelBooking()
-        );
-
-        deleteButton.addActionListener(
-            e -> deleteBooking()
-        );
-
-        buttonPanel.add(rescheduleButton);
-        buttonPanel.add(cancelButton);
-        buttonPanel.add(deleteButton);
-
-        // HIDE ACTION BUTTONS UNTIL A ROW IS SELECTED
-        setActionButtonsVisible(false);
-
-        bookingTable.getSelectionModel().addListSelectionListener(
-            e -> {
-
-                if (!e.getValueIsAdjusting()) {
-
-                    boolean hasSelection =
-                        bookingTable.getSelectedRow() != -1;
-
-                    setActionButtonsVisible(hasSelection);
-                }
-            }
-        );
-
-        // ==========================================
         // DOUBLE-CLICK TO VIEW BOOKING DETAILS
         // ==========================================
 
@@ -472,9 +405,15 @@ public class BookingPanel extends JPanel {
         // MAIN LAYOUT
         // ==========================================
 
+        JPanel footerPanel = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 0, 5)
+        );
+        footerPanel.setOpaque(false);
+        footerPanel.add(addButton);
+
         add(topPanel, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
-        add(buttonPanel, BorderLayout.SOUTH);
+        add(footerPanel, BorderLayout.SOUTH);
 
         refreshTable();
     }
@@ -520,20 +459,6 @@ public class BookingPanel extends JPanel {
         );
 
         return button;
-    }
-
-    // ==========================================
-    // SHOW / HIDE ACTION BUTTONS
-    // ==========================================
-
-    private void setActionButtonsVisible(boolean visible) {
-
-        rescheduleButton.setVisible(visible);
-        cancelButton.setVisible(visible);
-        deleteButton.setVisible(visible);
-
-        revalidate();
-        repaint();
     }
 
     // ==========================================
@@ -895,6 +820,10 @@ public class BookingPanel extends JPanel {
         dialog.setResizable(true);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
+    }
+
+    public void openNewBooking() {
+        addBooking();
     }
 
     // ==========================================
@@ -1803,7 +1732,6 @@ public class BookingPanel extends JPanel {
         }
 
         bookingTable.clearSelection();
-        setActionButtonsVisible(false);
     }
 
     private void addBookingToTable(Booking booking) {
@@ -1854,7 +1782,6 @@ public class BookingPanel extends JPanel {
         }
 
         bookingTable.clearSelection();
-        setActionButtonsVisible(false);
     }
 
     private void searchBookings() {
@@ -2121,9 +2048,7 @@ public class BookingPanel extends JPanel {
         );
 
         // FOOTER
-        JPanel footerPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT)
-        );
+        JPanel footerPanel = new JPanel(new BorderLayout(8, 0));
 
         footerPanel.setBackground(
             UITheme.BACKGROUND
@@ -2141,12 +2066,52 @@ public class BookingPanel extends JPanel {
             Color.WHITE,
             UITheme.CHAMPAGNE
         );
+        Dimension closeSize = new Dimension(95, 40);
+        closeButton.setPreferredSize(closeSize);
+        closeButton.setMinimumSize(closeSize);
+        closeButton.setMaximumSize(closeSize);
 
         closeButton.addActionListener(
             e -> dialog.dispose()
         );
 
-        footerPanel.add(closeButton);
+        JPanel actionsPanel = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 8, 0)
+        );
+        actionsPanel.setOpaque(false);
+
+        JButton rescheduleAction = UITheme.secondaryButton("Reschedule");
+        JButton cancelAction = UITheme.secondaryButton("Cancel Booking");
+        JButton deleteAction = UITheme.secondaryButton("Delete Booking");
+        Dimension actionSize = new Dimension(115, 40);
+        rescheduleAction.setPreferredSize(actionSize);
+        rescheduleAction.setMinimumSize(actionSize);
+        cancelAction.setPreferredSize(actionSize);
+        cancelAction.setMinimumSize(actionSize);
+        deleteAction.setPreferredSize(actionSize);
+        deleteAction.setMinimumSize(actionSize);
+
+        boolean isCancelled = "CANCELLED".equalsIgnoreCase(status);
+        rescheduleAction.setEnabled(!isCancelled);
+        cancelAction.setEnabled(!isCancelled);
+        rescheduleAction.addActionListener(event -> {
+            dialog.dispose();
+            rescheduleBooking();
+        });
+        cancelAction.addActionListener(event -> {
+            dialog.dispose();
+            cancelBooking();
+        });
+        deleteAction.addActionListener(event -> {
+            dialog.dispose();
+            deleteBooking();
+        });
+
+        actionsPanel.add(rescheduleAction);
+        actionsPanel.add(cancelAction);
+        actionsPanel.add(deleteAction);
+        footerPanel.add(actionsPanel, BorderLayout.CENTER);
+        footerPanel.add(closeButton, BorderLayout.EAST);
 
         dialog.add(
             headerPanel,

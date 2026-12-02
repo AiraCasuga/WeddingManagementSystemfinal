@@ -42,12 +42,12 @@ public class CustomerPanel extends JPanel {
     private JTable customerTable;
     private DefaultTableModel tableModel;
     private JTextField searchField;
+    private final Runnable addCustomerAction;
 
-    private JButton deleteButton;
-
-    public CustomerPanel(DataStore data) {
+    public CustomerPanel(DataStore data, Runnable addCustomerAction) {
 
         this.data = data;
+        this.addCustomerAction = addCustomerAction;
 
         setLayout(new BorderLayout(20, 20));
         setBackground(UITheme.BACKGROUND);
@@ -294,38 +294,6 @@ public class CustomerPanel extends JPanel {
             Color.WHITE
         );
 
-        deleteButton = UITheme.secondaryButton(
-            "Delete Customer"
-        );
-
-        deleteButton.addActionListener(
-            e -> deleteCustomer()
-        );
-
-        deleteButton.setVisible(false);
-
-        JPanel buttonPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT, 10, 5)
-        );
-        buttonPanel.setOpaque(false);
-        buttonPanel.add(deleteButton);
-
-        customerTable.getSelectionModel().addListSelectionListener(
-            e -> {
-
-                if (!e.getValueIsAdjusting()) {
-
-                    boolean hasSelection =
-                        customerTable.getSelectedRow() != -1;
-
-                    deleteButton.setVisible(hasSelection);
-
-                    buttonPanel.revalidate();
-                    buttonPanel.repaint();
-                }
-            }
-        );
-
         // DOUBLE-CLICK TO VIEW CUSTOMER DETAILS
         customerTable.addMouseListener(new MouseAdapter() {
 
@@ -347,9 +315,31 @@ public class CustomerPanel extends JPanel {
             }
         });
 
+        JButton addCustomerButton = UITheme.primaryButton(
+            "+ Add Customer"
+        );
+        addCustomerButton.setUI(new BasicButtonUI());
+        addCustomerButton.setForeground(UITheme.WHITE);
+        addCustomerButton.setBackground(UITheme.DEEP_PLUM);
+        addCustomerButton.setOpaque(true);
+        addCustomerButton.setContentAreaFilled(true);
+        addCustomerButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.CHAMPAGNE, 2, true),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)));
+        addCustomerButton.addActionListener(event -> {
+            if (addCustomerAction != null) {
+                addCustomerAction.run();
+            }
+        });
+        JPanel footerPanel = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 0, 5)
+        );
+        footerPanel.setOpaque(false);
+        footerPanel.add(addCustomerButton);
+
         add(topPanel, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
-        add(buttonPanel, BorderLayout.SOUTH);
+        add(footerPanel, BorderLayout.SOUTH);
 
         refreshTable();
     }
@@ -374,7 +364,6 @@ public class CustomerPanel extends JPanel {
         }
 
         customerTable.clearSelection();
-        deleteButton.setVisible(false);
     }
 
     private void addCustomerToTable(
@@ -423,7 +412,6 @@ public class CustomerPanel extends JPanel {
         }
 
         customerTable.clearSelection();
-        deleteButton.setVisible(false);
 
         if (tableModel.getRowCount() == 0) {
 
@@ -802,13 +790,7 @@ public class CustomerPanel extends JPanel {
             15
         );
 
-        JPanel footerPanel = new JPanel(
-            new FlowLayout(
-                FlowLayout.RIGHT,
-                0,
-                0
-            )
-        );
+        JPanel footerPanel = new JPanel(new BorderLayout());
 
         footerPanel.setBackground(
             UITheme.BACKGROUND
@@ -862,7 +844,16 @@ public class CustomerPanel extends JPanel {
             e -> dialog.dispose()
         );
 
-        footerPanel.add(closeButton);
+        JButton deleteCustomerAction = UITheme.secondaryButton(
+            "Delete Customer"
+        );
+        deleteCustomerAction.addActionListener(event -> {
+            dialog.dispose();
+            deleteCustomer();
+        });
+
+        footerPanel.add(deleteCustomerAction, BorderLayout.WEST);
+        footerPanel.add(closeButton, BorderLayout.EAST);
 
         mainPanel.add(
             headerPanel,

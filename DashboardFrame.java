@@ -63,8 +63,11 @@ public class DashboardFrame extends JFrame {
         mainContent.setBackground(UITheme.BACKGROUND);
 
         SidebarPanel sidebar = new SidebarPanel(this::showPage);
-        customerPanel = new CustomerPanel(data);
         bookingPanel = new BookingPanel(data);
+        customerPanel = new CustomerPanel(data, () -> {
+            showPage("Bookings");
+            bookingPanel.openNewBooking();
+        });
 
         mainContent.add(createDashboardPanel(), "Dashboard");
         mainContent.add(new PackagePanel(data), "Packages");
