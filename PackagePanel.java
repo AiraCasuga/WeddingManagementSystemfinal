@@ -30,7 +30,6 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.plaf.basic.BasicButtonUI;
 
@@ -40,8 +39,6 @@ public class PackagePanel extends JPanel {
 
     private JTable packageTable;
     private DefaultTableModel tableModel;
-
-    private JButton deleteButton;
 
     public PackagePanel(DataStore data) {
 
@@ -105,7 +102,6 @@ public class PackagePanel extends JPanel {
         headingPanel.setOpaque(false);
 
         headingPanel.add(headingText, BorderLayout.WEST);
-        headingPanel.add(addButton, BorderLayout.EAST);
 
         // TABLE
         String[] columns = {
@@ -233,35 +229,13 @@ public class PackagePanel extends JPanel {
 
         scrollPane.getViewport().setBackground(UITheme.WHITE);
 
-        // DELETE BUTTON
-        deleteButton = UITheme.secondaryButton("Delete Package");
-
-        deleteButton.addActionListener(e -> deletePackage());
-        deleteButton.setVisible(false);
-
+        // PACKAGE TABLE ACTIONS
         JPanel buttonPanel = new JPanel(
             new FlowLayout(FlowLayout.RIGHT, 10, 0)
         );
 
         buttonPanel.setOpaque(false);
-        buttonPanel.add(deleteButton);
-
-        // SHOW DELETE BUTTON WHEN A PACKAGE IS SELECTED
-        packageTable.getSelectionModel().addListSelectionListener(
-            (ListSelectionEvent e) -> {
-
-                if (!e.getValueIsAdjusting()) {
-
-                    boolean hasSelection =
-                        packageTable.getSelectedRow() != -1;
-
-                    deleteButton.setVisible(hasSelection);
-
-                    buttonPanel.revalidate();
-                    buttonPanel.repaint();
-                }
-            }
-        );
+        buttonPanel.add(addButton);
 
         // DOUBLE-CLICK TO VIEW PACKAGE DETAILS
         packageTable.addMouseListener(new MouseAdapter() {
@@ -308,7 +282,6 @@ public class PackagePanel extends JPanel {
         }
 
         packageTable.clearSelection();
-        deleteButton.setVisible(false);
     }
 
     // ADD PACKAGE
@@ -698,13 +671,14 @@ public class PackagePanel extends JPanel {
         );
 
         row.setBackground(UITheme.BACKGROUND);
+        int rowHeight = Math.max(48, input.getPreferredSize().height);
 
         row.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 48)
+            new Dimension(Integer.MAX_VALUE, rowHeight)
         );
 
         row.setPreferredSize(
-            new Dimension(480, 48)
+            new Dimension(480, rowHeight)
         );
 
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1103,9 +1077,7 @@ public class PackagePanel extends JPanel {
         contentScrollPane.getVerticalScrollBar().setUnitIncrement(15);
 
         // FOOTER
-        JPanel footerPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT, 0, 0)
-        );
+        JPanel footerPanel = new JPanel(new BorderLayout());
 
         footerPanel.setBackground(UITheme.BACKGROUND);
 
@@ -1121,6 +1093,7 @@ public class PackagePanel extends JPanel {
         closeButton.setFont(UITheme.SUBHEADING_FONT);
         closeButton.setForeground(UITheme.WHITE);
         closeButton.setBackground(UITheme.DEEP_PLUM);
+        closeButton.setPreferredSize(new Dimension(140, 44));
 
         closeButton.setFocusPainted(false);
         closeButton.setBorderPainted(true);
@@ -1145,8 +1118,97 @@ public class PackagePanel extends JPanel {
         closeButton.addActionListener(
             e -> dialog.dispose()
         );
+        JButton editButton = new JButton("Edit Package");
+        editButton.setUI(new BasicButtonUI());
+        editButton.setFont(UITheme.SUBHEADING_FONT);
+        editButton.setForeground(UITheme.WHITE);
+        editButton.setBackground(UITheme.DEEP_PLUM);
+        editButton.setPreferredSize(new Dimension(150, 44));
+        editButton.setFocusPainted(false);
+        editButton.setBorderPainted(true);
+        editButton.setOpaque(true);
+        editButton.setContentAreaFilled(true);
+        editButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        editButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.CHAMPAGNE, 2),
+            BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
 
-        footerPanel.add(closeButton);
+        editButton.addActionListener(e -> {
+            if (editPackage(selectedPackage)) {
+                refreshTable();
+                for (int i = 0; i < tableModel.getRowCount(); i++) {
+                    if (tableModel.getValueAt(i, 0).toString()
+                            .equalsIgnoreCase(selectedPackage.getPackageId())) {
+                        packageTable.setRowSelectionInterval(i, i);
+                        break;
+                    }
+                }
+                dialog.dispose();
+                viewPackage();
+            }
+        });
+
+        JButton deleteButton = new JButton("Delete Package");
+        deleteButton.setUI(new BasicButtonUI());
+        deleteButton.setFont(UITheme.SUBHEADING_FONT);
+        deleteButton.setForeground(UITheme.DANGER);
+        deleteButton.setBackground(UITheme.WHITE);
+        deleteButton.setPreferredSize(new Dimension(150, 44));
+        deleteButton.setFocusPainted(false);
+        deleteButton.setBorderPainted(true);
+        deleteButton.setOpaque(true);
+        deleteButton.setContentAreaFilled(true);
+        deleteButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        deleteButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.DANGER, 2),
+            BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+
+        deleteButton.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(
+                dialog,
+                "Are you sure you want to delete package "
+                    + selectedPackage.getPackageId() + "?",
+                "Confirm Deletion",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            if (confirm == JOptionPane.YES_OPTION) {
+                data.addActivity(
+                    "Package removed: "
+                    + selectedPackage.getPackageName()
+                );
+                data.getPackages().remove(selectedPackage);
+                FileHandler.saveData(data);
+                refreshTable();
+                dialog.dispose();
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Package deleted successfully.",
+                    "Success",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+        });
+
+        JPanel rightFooterActions = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 10, 0)
+        );
+        rightFooterActions.setOpaque(false);
+        rightFooterActions.add(editButton);
+        rightFooterActions.add(closeButton);
+
+        JPanel leftFooterActions = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 0, 0)
+        );
+        leftFooterActions.setOpaque(false);
+        leftFooterActions.add(deleteButton);
+
+        footerPanel.add(leftFooterActions, BorderLayout.WEST);
+        footerPanel.add(rightFooterActions, BorderLayout.EAST);
 
         // FINAL LAYOUT
         mainPanel.add(headerPanel, BorderLayout.NORTH);
@@ -1200,59 +1262,312 @@ public class PackagePanel extends JPanel {
         return card;
     }
 
-    // DELETE PACKAGE
-    private void deletePackage() {
+    // EDIT PACKAGE
+    private boolean editPackage(WeddingPackage selectedPackage) {
 
-        int selectedRow = packageTable.getSelectedRow();
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog editDialog = new JDialog(
+            owner,
+            "Edit Package",
+            Dialog.ModalityType.APPLICATION_MODAL
+        );
+        editDialog.setSize(620, 650);
+        editDialog.setResizable(false);
+        editDialog.setLocationRelativeTo(this);
 
-        if (selectedRow == -1) {
+        JTextField nameField =
+            new JTextField(selectedPackage.getPackageName());
+        JTextArea descriptionArea =
+            new JTextArea(selectedPackage.getDescription(), 5, 24);
+        JTextField priceField =
+            new JTextField(String.format("%.2f", selectedPackage.getPrice()));
+        JTextField locationField =
+            new JTextField(selectedPackage.getLocation());
 
-            JOptionPane.showMessageDialog(
-                this,
-                "Please select a package to delete.",
-                "No Package Selected",
-                JOptionPane.WARNING_MESSAGE
-            );
+        UITheme.styleTextField(nameField);
+        UITheme.styleTextField(priceField);
+        UITheme.styleTextField(locationField);
 
-            return;
-        }
-
-        String packageId = tableModel.getValueAt(
-            selectedRow, 0
-        ).toString();
-
-        int confirm = JOptionPane.showConfirmDialog(
-            this,
-            "Are you sure you want to delete package " + packageId + "?",
-            "Confirm Deletion",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE
+        descriptionArea.setFont(UITheme.BODY_FONT);
+        descriptionArea.setForeground(UITheme.TEXT_PRIMARY);
+        descriptionArea.setBackground(UITheme.WHITE);
+        descriptionArea.setLineWrap(true);
+        descriptionArea.setWrapStyleWord(true);
+        descriptionArea.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 2, true),
+                BorderFactory.createEmptyBorder(9, 12, 9, 12)
+            )
         );
 
-        if (confirm == JOptionPane.YES_OPTION) {
+        String[] guestOptions = new String[500];
+        for (int i = 0; i < guestOptions.length; i++) {
+            guestOptions[i] = String.valueOf(i + 1);
+        }
 
-            WeddingPackage selectedPackage = findPackage(packageId);
+        JComboBox<String> minGuestsCombo =
+            new JComboBox<>(guestOptions);
+        JComboBox<String> maxGuestsCombo =
+            new JComboBox<>(guestOptions);
 
-            if (selectedPackage != null) {
+        minGuestsCombo.setSelectedItem(
+            String.valueOf(selectedPackage.getMinGuests())
+        );
+        maxGuestsCombo.setSelectedItem(
+            String.valueOf(selectedPackage.getMaxGuests())
+        );
 
-                data.addActivity(
-                    "Package removed: "
-                    + selectedPackage.getPackageName()
+        ArrayList<JTextField> editInclusionFields =
+            new ArrayList<JTextField>();
+
+        JPanel editInclusionList = new JPanel();
+        editInclusionList.setLayout(
+            new BoxLayout(editInclusionList, BoxLayout.Y_AXIS)
+        );
+        editInclusionList.setBackground(UITheme.BACKGROUND);
+
+        JButton editAddInclusionButton =
+            new JButton("+ Add Inclusion");
+        editAddInclusionButton.setUI(new BasicButtonUI());
+        editAddInclusionButton.setFont(UITheme.BODY_FONT);
+        editAddInclusionButton.setForeground(UITheme.DEEP_PLUM);
+        editAddInclusionButton.setBackground(UITheme.LIGHT_LAVENDER);
+        editAddInclusionButton.setFocusPainted(false);
+        editAddInclusionButton.setBorderPainted(true);
+        editAddInclusionButton.setOpaque(true);
+        editAddInclusionButton.setContentAreaFilled(true);
+        editAddInclusionButton.setCursor(
+            new Cursor(Cursor.HAND_CURSOR)
+        );
+        editAddInclusionButton.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 1),
+                BorderFactory.createEmptyBorder(9, 12, 9, 12)
+            )
+        );
+        editAddInclusionButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        editAddInclusionButton.addActionListener(e ->
+            addInclusionField(
+                editInclusionList,
+                editAddInclusionButton,
+                editInclusionFields
+            )
+        );
+
+        for (String inclusion : selectedPackage.getInclusions()) {
+            JTextField inclusionField = new JTextField(inclusion);
+            UITheme.styleTextField(inclusionField);
+            editInclusionFields.add(inclusionField);
+
+            JPanel inclusionRow = new JPanel(new BorderLayout(10, 0));
+            inclusionRow.setBackground(UITheme.BACKGROUND);
+            inclusionRow.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 45)
+            );
+            inclusionRow.setPreferredSize(
+                new Dimension(300, 45)
+            );
+
+            JLabel numberLabel = new JLabel(
+                editInclusionFields.size() + "."
+            );
+            numberLabel.setFont(UITheme.SUBHEADING_FONT);
+            numberLabel.setForeground(UITheme.DEEP_PLUM);
+            numberLabel.setPreferredSize(
+                new Dimension(30, 40)
+            );
+
+            inclusionRow.add(numberLabel, BorderLayout.WEST);
+            inclusionRow.add(inclusionField, BorderLayout.CENTER);
+            editInclusionList.add(inclusionRow);
+            editInclusionList.add(Box.createVerticalStrut(8));
+        }
+        editInclusionList.add(editAddInclusionButton);
+
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBackground(UITheme.BACKGROUND);
+        formPanel.setBorder(
+            BorderFactory.createEmptyBorder(18, 25, 18, 25)
+        );
+
+        formPanel.add(createFormRow("Package Name:", nameField));
+        formPanel.add(Box.createVerticalStrut(12));
+        JScrollPane descriptionScroll = new JScrollPane(descriptionArea);
+        descriptionScroll.setPreferredSize(new Dimension(300, 90));
+        descriptionScroll.setBorder(null);
+        formPanel.add(createFormRow("Description:", descriptionScroll));
+        formPanel.add(Box.createVerticalStrut(12));
+        formPanel.add(createFormRow("Price (PHP):", priceField));
+        formPanel.add(Box.createVerticalStrut(12));
+        formPanel.add(createFormRow("Minimum Guests:", minGuestsCombo));
+        formPanel.add(Box.createVerticalStrut(12));
+        formPanel.add(createFormRow("Maximum Guests:", maxGuestsCombo));
+        formPanel.add(Box.createVerticalStrut(12));
+        formPanel.add(createFormRow("Location:", locationField));
+        formPanel.add(Box.createVerticalStrut(12));
+        JScrollPane editInclusionScroll =
+            new JScrollPane(editInclusionList);
+        editInclusionScroll.setPreferredSize(
+            new Dimension(300, 180)
+        );
+        editInclusionScroll.setBorder(
+            BorderFactory.createLineBorder(UITheme.BORDER)
+        );
+        editInclusionScroll.getVerticalScrollBar().setUnitIncrement(15);
+        formPanel.add(createFormRow(
+            "Inclusions:",
+            editInclusionScroll
+        ));
+
+        JScrollPane formScrollPane = new JScrollPane(formPanel);
+        formScrollPane.setBorder(null);
+        formScrollPane.getVerticalScrollBar().setUnitIncrement(15);
+
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(UITheme.DEEP_PLUM);
+        headerPanel.setBorder(
+            BorderFactory.createEmptyBorder(18, 25, 18, 25)
+        );
+        JLabel headerTitle = new JLabel("Edit Package");
+        headerTitle.setFont(new Font("SansSerif", Font.BOLD, 23));
+        headerTitle.setForeground(UITheme.WHITE);
+        JLabel idLabel = new JLabel(
+            "PACKAGE ID: " + selectedPackage.getPackageId()
+        );
+        idLabel.setFont(UITheme.SMALL_FONT);
+        idLabel.setForeground(UITheme.CHAMPAGNE);
+        JPanel headerText = new JPanel(new GridLayout(2, 1, 0, 5));
+        headerText.setOpaque(false);
+        headerText.add(headerTitle);
+        headerText.add(idLabel);
+        headerPanel.add(headerText, BorderLayout.WEST);
+
+        JPanel editFooter = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 10, 0)
+        );
+        editFooter.setBackground(UITheme.BACKGROUND);
+        editFooter.setBorder(
+            BorderFactory.createEmptyBorder(10, 25, 18, 25)
+        );
+
+        JButton cancelButton = new JButton("Cancel");
+        JButton saveButton = new JButton("Save Changes");
+
+        cancelButton.setUI(new BasicButtonUI());
+        cancelButton.setFont(UITheme.SUBHEADING_FONT);
+        cancelButton.setForeground(UITheme.DEEP_PLUM);
+        cancelButton.setBackground(UITheme.WHITE);
+        cancelButton.setPreferredSize(new Dimension(140, 44));
+        cancelButton.setFocusPainted(false);
+        cancelButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.MUTED_PURPLE, 2),
+            BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+
+        saveButton.setUI(new BasicButtonUI());
+        saveButton.setFont(UITheme.SUBHEADING_FONT);
+        saveButton.setForeground(UITheme.WHITE);
+        saveButton.setBackground(UITheme.DEEP_PLUM);
+        saveButton.setPreferredSize(new Dimension(160, 44));
+        saveButton.setFocusPainted(false);
+        saveButton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UITheme.CHAMPAGNE, 2),
+            BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+
+        cancelButton.addActionListener(e -> editDialog.dispose());
+
+        boolean[] saved = new boolean[] { false };
+        saveButton.addActionListener(e -> {
+            try {
+                String name = nameField.getText().trim();
+                String description = descriptionArea.getText().trim();
+                String location = locationField.getText().trim();
+                double price = Double.parseDouble(
+                    priceField.getText().trim()
                 );
-                data.getPackages().remove(selectedPackage);
+                int minGuests = Integer.parseInt(
+                    minGuestsCombo.getSelectedItem().toString()
+                );
+                int maxGuests = Integer.parseInt(
+                    maxGuestsCombo.getSelectedItem().toString()
+                );
 
+                if (name.isEmpty()
+                        || description.isEmpty()
+                        || location.isEmpty()
+                        || price <= 0
+                        || minGuests > maxGuests) {
+                    JOptionPane.showMessageDialog(
+                        editDialog,
+                        "Complete all fields and enter a valid price and guest range.",
+                        "Invalid Package Information",
+                        JOptionPane.WARNING_MESSAGE
+                    );
+                    return;
+                }
+
+                ArrayList<String> inclusions = new ArrayList<String>();
+                for (JTextField inclusionField : editInclusionFields) {
+                    String inclusion = inclusionField.getText().trim();
+                    if (!inclusion.isEmpty()) {
+                        inclusions.add(inclusion);
+                    }
+                }
+
+                if (inclusions.isEmpty()) {
+                    JOptionPane.showMessageDialog(
+                        editDialog,
+                        "Please provide at least one package inclusion.",
+                        "Missing Inclusions",
+                        JOptionPane.WARNING_MESSAGE
+                    );
+                    return;
+                }
+
+                selectedPackage.setPackageName(name);
+                selectedPackage.setDescription(description);
+                selectedPackage.setPrice(price);
+                selectedPackage.setMinGuests(minGuests);
+                selectedPackage.setMaxGuests(maxGuests);
+                selectedPackage.setLocation(location);
+                selectedPackage.setInclusions(inclusions);
+
+                data.addActivity("Package updated: " + name);
                 FileHandler.saveData(data);
-
-                refreshTable();
+                saved[0] = true;
+                editDialog.dispose();
 
                 JOptionPane.showMessageDialog(
                     this,
-                    "Package deleted successfully.",
+                    "Package updated successfully.",
                     "Success",
                     JOptionPane.INFORMATION_MESSAGE
                 );
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(
+                    editDialog,
+                    "Please enter a valid numerical value for the price.",
+                    "Invalid Input",
+                    JOptionPane.ERROR_MESSAGE
+                );
             }
-        }
+        });
+
+        editFooter.add(cancelButton);
+        editFooter.add(saveButton);
+
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(UITheme.BACKGROUND);
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+        mainPanel.add(formScrollPane, BorderLayout.CENTER);
+        mainPanel.add(editFooter, BorderLayout.SOUTH);
+
+        editDialog.setContentPane(mainPanel);
+        editDialog.setVisible(true);
+
+        return saved[0];
     }
 
     // FIND PACKAGE

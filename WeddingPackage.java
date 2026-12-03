@@ -72,6 +72,34 @@ public class WeddingPackage implements Serializable {
         return new ArrayList<String>(inclusions);
     }
 
+    public void setPackageName(String packageName) {
+        this.packageName = packageName;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
+    }
+
+    public void setMinGuests(int minGuests) {
+        this.minGuests = minGuests;
+    }
+
+    public void setMaxGuests(int maxGuests) {
+        this.maxGuests = maxGuests;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public void setInclusions(List<String> inclusions) {
+        this.inclusions = new ArrayList<String>(inclusions);
+    }
+
     public void displayDetails() {
 
         System.out.println("----------------------------------------");
