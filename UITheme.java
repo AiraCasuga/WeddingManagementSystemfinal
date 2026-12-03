@@ -10,6 +10,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JTextField;
 import javax.swing.JPanel;
+import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 
@@ -85,33 +86,22 @@ public class UITheme {
     public static JButton primaryButton(String text) {
 
         JButton button = new JButton(text);
+        button.setUI(new BasicButtonUI());
         setActionButtonSize(button);
         button.setFont(SUBHEADING_FONT);
-        button.setForeground(LIGHT_LAVENDER);
+        button.setForeground(WHITE);
         button.setBackground(DEEP_PLUM);
         button.setFocusPainted(false);
+        button.setBorderPainted(true);
         button.setBorder(
                 BorderFactory.createCompoundBorder(
-                        new LineBorder(MUTED_PURPLE, 2, true),
-                        new EmptyBorder(10, 20, 10, 20)));
+                        new LineBorder(CHAMPAGNE, 2),
+                        new EmptyBorder(9, 18, 9, 18)));
 
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         button.setOpaque(true);
         button.setContentAreaFilled(true);
-
-        button.addMouseListener(new MouseAdapter() {
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                button.setBackground(Color.decode("#765B86"));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                button.setBackground(DEEP_PLUM);
-            }
-        });
 
         return button;
     }

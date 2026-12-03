@@ -14,6 +14,10 @@
 
 The program creates `wedding_data.dat` in the current working directory to save packages, customers, and bookings between runs. Keep this file if you want to retain saved records.
 
+## Manager login
+- Username: `group 1`
+- Password: `adminadmin`
+
 ## Default sample packages
 Three sample packages are added automatically only when the package list is empty. They are sample data and can be changed in `PackageManager.java`.
 
@@ -36,4 +40,4 @@ Three sample packages are added automatically only when the package list is empt
 - Exception handling: input parsing and file operations
 
 ## Notes / scope
-This is a console-based academic prototype. It does not process online payments, send email/SMS notifications, or provide real-time venue calendars. Availability checking prevents two active bookings for the same package at the exact same date and time; it is not a full venue-capacity or time-overlap scheduler.
+This is a desktop academic prototype. It does not process online payments, send email/SMS notifications, or provide real-time venue calendars. Availability checking prevents two active bookings for the same package at the exact same date and time; it is not a full venue-capacity or time-overlap scheduler.
