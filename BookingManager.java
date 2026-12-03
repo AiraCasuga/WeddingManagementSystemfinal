@@ -9,11 +9,6 @@ public class BookingManager {
     private InputValidator input;
     private PackageManager packageManager;
 
-    // ==========================================
-    // CONSTRUCTORS
-    // ==========================================
-
-    // Console constructor
     public BookingManager(DataStore data, Scanner scanner,
                           PackageManager packageManager) {
 
@@ -59,8 +54,7 @@ public class BookingManager {
 
             return;
         }
-
-        // Display recommended packages
+        
         System.out.println("\n===== RECOMMENDED PACKAGES =====");
 
         for (WeddingPackage p : recommendations) {
